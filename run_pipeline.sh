@@ -83,10 +83,10 @@ mkdir -p "$OUTDIR/logs"
 echo "Pipeline started at $(date)"
 echo "Output directory: $OUTDIR"
 echo "Available disk: ${avail_gb} GB"
-echo "Mode: $([[ "$BUILD" == "true" ]] && echo "FULL BUILD" || echo "SMOKE TEST (supplemental UPIDs only; use --build for a real build)")"
+echo "Mode: $([[ "$BUILD" == "true" ]] && echo "FULL BUILD" || echo "SMOKE TEST (a few small viral proteomes; use --build for a real build)")"
 echo "Using backup directory: ${BACKUP_DIR:-None}"
 echo "Input data dir: ${INPUT_DATA_DIR:-(default: \$OUTDIR/input_data)}"
-echo "Supplemental UPIDs: $([[ "$NO_SUPPLEMENTAL" == "true" ]] && echo "DISABLED (base artifact)" || echo "enabled")"
+echo "Reference panel: $([[ "$NO_SUPPLEMENTAL" == "true" ]] && echo "DISABLED (base artifact)" || echo "enabled (annotated artifact)")"
 echo "NCBI API key: $([[ -n "${NCBI_API_KEY:-}" ]] && echo "set" || echo "not set (slower efetch rate limit)")"
 
 bash ./pipeline/1_get_ids.sh
@@ -96,6 +96,7 @@ if [[ "$BUILD" == "true" ]]; then
   bash ./pipeline/4_get_alternate_genomes.sh
 fi
 bash ./pipeline/5_fetch_fallback.sh
+bash ./pipeline/5b_fetch_reference_panel.sh
 bash ./pipeline/6_concat_zip.sh
 
 echo "Pipeline completed at $(date)"

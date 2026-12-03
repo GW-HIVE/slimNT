@@ -46,19 +46,6 @@ ENTREZ_EFETCH = (
 NCBI_DELAY = 0.35
 UNIPROT_DELAY = 0.3
 
-# Proteomes whose UniProt record has zero components (no nucleotide cross-references)
-# but whose sequences exist in NCBI nuccore under known accessions. Use this for
-# UPIDs that DO enter the pipeline via PIR lists but have no UniProt nucleotide links.
-# For UPIDs absent from PIR entirely, put them (with accessions) in
-# pipeline/supplemental_upids.txt instead.
-MANUAL_ACCESSIONS: Dict[str, List[str]] = {
-    # UP000101055: PERV-A has no UniProt components; sequences exist as standalone
-    # NCBI records. AF038600.1 is the accession called out by the target replication
-    # study; KY484771.1 was used in parallel studies.
-    "UP000101055": ["AF038600.1", "KY484771.1"],
-}
-
-
 def _api_key_param() -> str:
     key = os.environ.get("NCBI_API_KEY", "")
     return f"&api_key={key}" if key else ""
