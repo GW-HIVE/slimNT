@@ -1,0 +1,42 @@
+# Reference panel for the annotated artifact.
+#
+# Fixed NCBI nucleotide records added to annotated/ on top of the PIR-selected
+# proteomes. They are fetched every time, whether or not PIR selects the same
+# virus, by step 5b (scripts/fetch_reference_panel.py) and appended last by
+# step 6. A record whose ID is already in the build is not added twice. The
+# base artifact (--no-supplemental) gets none of them.
+#
+# Columns (tab- or space-separated; everything after column 3 is the label):
+#   accession  length_bp  group  label
+# The accession must include its version. length_bp must match the NCBI
+# record; step 5b rejects any download that doesn't.
+#
+# Groups:
+#   spiked       viruses spiked in the AVDTWG study (PMC11953420, Table 4);
+#                the lengths are the ones in that table
+#   contaminant  known cell-substrate / virus-stock contaminants
+
+# Mammalian orthoreovirus 1 (Reo1), strain Lang: one record per segment
+M24734.1     3854    spiked       Reo1 L1
+AF378003.1   3915    spiked       Reo1 L2
+AF129820.1   3901    spiked       Reo1 L3
+AF461682.1   2304    spiked       Reo1 M1
+AF490617.1   2203    spiked       Reo1 M2
+AF174382.1   2241    spiked       Reo1 M3
+M10260.1     1458    spiked       Reo1 S1
+L19774.1     1331    spiked       Reo1 S2
+M18389.1     1198    spiked       Reo1 S3
+X61586.1     1196    spiked       Reo1 S4
+# Human respiratory syncytial virus A, strain A/WI/629-3/06-07
+JF920069.1   15158   spiked       RSV A
+# Feline leukemia virus
+NC_001940.1  8448    spiked       FeLV
+# Epstein-Barr virus, strain B95-8
+V01555.2     172281  spiked       EBV B95-8
+# Porcine circovirus 1
+NC_001792.2  1758    spiked       PCV1
+# Squirrel monkey retrovirus
+NC_001514.1  8785    contaminant  SMRV
+# Porcine endogenous retrovirus: both records used by the AVDTWG study
+AF038600.1   8132    contaminant  PERV-MSL
+KY484771.1   8673    contaminant  PERV-A
