@@ -7,10 +7,11 @@ Usage: run_pipeline.sh -o /path/to/output [options]
   -o, --output DIR        Output directory (required; created if missing)
   --build                 Full production build (downloads PIR/UniProt data and
                           all genomes; needs ~500 GB). Without it, runs a quick
-                          smoke test on the supplemental UPIDs only (~5 GB).
+                          smoke test on a few small viral proteomes (~5 GB).
   --input-data-dir DIR    Reuse cached rpg-75.txt / rpg-virus-95.txt / mapping.txt
                           (default: OUTPUT/input_data)
-  --no-supplemental       Leave out pipeline/supplemental_upids.txt (base artifact)
+  --no-supplemental       Leave out the reference panel, pipeline/reference_panel.tsv
+                          (base artifact: PIR-selected proteomes only)
   --backup-dir DIR        Copy genome ZIP/FNA files from DIR/genomes when present
   -h, --help              Show this help
 

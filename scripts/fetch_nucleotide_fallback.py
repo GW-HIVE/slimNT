@@ -3,7 +3,9 @@
 Fallback retrieval for proteomes the main pipeline couldn't map to a genome assembly.
 
 For each proteome ID, queries the UniProt API to find RefSeq/GenBank nucleotide
-accessions, then downloads FASTA via NCBI Entrez efetch.
+accessions, then downloads FASTA via NCBI Entrez efetch. Only UniProt's own
+accessions are used; a proteome with none is logged as no_accessions. Hand-picked
+records go in pipeline/reference_panel.tsv (annotated artifact only) instead.
 
 Usage:
     # UPIDs that had no genome_assembly in mapped.db:
@@ -123,8 +125,7 @@ def fetch_fasta(accession: str) -> str:
 
 # ── Per-proteome orchestration ────────────────────────────────────────────────
 
-def recover_proteome(upid: str, outdir: Path, log_fh,
-                     manual_accessions: Dict[str, List[str]]) -> bool:
+def recover_proteome(upid: str, outdir: Path, log_fh) -> bool:
     """
     Full recovery attempt for one proteome ID.
     Returns True if at least one sequence was written.
@@ -152,18 +153,11 @@ def recover_proteome(upid: str, outdir: Path, log_fh,
               accessions_found=accessions, **summary)
 
     if not accessions:
-        manual = manual_accessions.get(upid)
-        if manual:
-            log_event(log_fh, event="manual_accessions", upid=upid,
-                      accessions=manual,
-                      note="UniProt has no components; using known NCBI accessions")
-            accessions = manual
-        else:
-            log_event(log_fh, event="no_accessions", upid=upid,
-                      organism=summary.get("organism", ""),
-                      action="logged_for_investigation",
-                      note="No nucleotide accessions found in UniProt components")
-            return False
+        log_event(log_fh, event="no_accessions", upid=upid,
+                  organism=summary.get("organism", ""),
+                  action="logged_for_investigation",
+                  note="No nucleotide accessions found in UniProt components")
+        return False
 
     # Step B: efetch each accession
     fasta_parts: List[str] = []
@@ -201,23 +195,6 @@ def load_upids(path: str) -> List[str]:
             if l.strip() and not l.startswith("#")]
 
 
-def load_supplemental_accessions(path: str) -> Dict[str, List[str]]:
-    """Parse supplemental_upids.txt for lines that carry accessions.
-    Format: <UPID>  <acc1>[,<acc2>...]  (second column optional)
-    Returns only entries that have at least one accession."""
-    result: Dict[str, List[str]] = {}
-    for line in Path(path).read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        parts = line.split()
-        if len(parts) >= 2:
-            accessions = [a for a in parts[1].split(",") if a]
-            if accessions:
-                result[parts[0]] = accessions
-    return result
-
-
 def load_assembly_map(path: str) -> Dict[str, str]:
     """Load assembly_to_upid.txt → {assembly: upid}."""
     mapping: Dict[str, str] = {}
@@ -243,9 +220,6 @@ def main() -> None:
                         help="Directory for recovered .fna files (default: output/fallback_genomes)")
     parser.add_argument("--log", metavar="FILE", default="logs/fallback_retrieval.jsonl",
                         help="JSON-lines log path (default: logs/fallback_retrieval.jsonl)")
-    parser.add_argument("--supplemental", metavar="FILE",
-                        help="supplemental_upids.txt — UPIDs with accessions in column 2 "
-                             "are added to the manual accession lookup")
     parser.add_argument("--delay", type=float, default=None,
                         help="Override inter-request delay in seconds")
     parser.add_argument("--max-upids", type=int, default=5000, metavar="N",
@@ -262,14 +236,6 @@ def main() -> None:
     global NCBI_DELAY, UNIPROT_DELAY
     if args.delay is not None:
         NCBI_DELAY = UNIPROT_DELAY = args.delay
-
-    manual_accessions = dict(MANUAL_ACCESSIONS)
-    if args.supplemental and Path(args.supplemental).exists():
-        from_suppl = load_supplemental_accessions(args.supplemental)
-        manual_accessions.update(from_suppl)
-        if from_suppl:
-            print(f"Loaded {len(from_suppl)} accession mapping(s) from supplemental file",
-                  file=sys.stderr)
 
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -325,7 +291,7 @@ def main() -> None:
         try:
             for i, upid in enumerate(upids, 1):
                 print(f"  [{i}/{len(upids)}] {upid}", file=sys.stderr)
-                if recover_proteome(upid, outdir, log_fh, manual_accessions):
+                if recover_proteome(upid, outdir, log_fh):
                     recovered += 1
                 processed = i
             status = "complete"

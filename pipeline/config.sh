@@ -21,6 +21,15 @@ NCBI_DATASETS_URL="https://api.ncbi.nlm.nih.gov/datasets/v2alpha/genome/accessio
 # thousands means step 1 produced a bad unmapped list (see README).
 FALLBACK_MAX_UPIDS="${FALLBACK_MAX_UPIDS:-5000}"
 
+# Smoke test (run_pipeline.sh without --build): these small viral proteomes are
+# sent straight to the step 5 fallback, to exercise steps 5, 5b and 6 end to end
+# without the full download. The output is not a usable database.
+SMOKE_TEST_UPIDS=(
+  UP000120560  # Feline leukemia virus
+  UP000007223  # Squirrel monkey retrovirus
+  UP000180335  # Porcine circovirus 1
+)
+
 log() {
   echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*"
 }

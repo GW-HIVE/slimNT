@@ -15,15 +15,8 @@ mkdir -p "$INPUT_DATA_DIR"
 cd "$OUTDIR" || exit 1
 
 if [[ "${BUILD:-false}" != "true" ]]; then
-  log "SMOKE TEST MODE: skipping RPG/mapping downloads; using supplemental UPIDs only"
-  SUPPL_FILE="$SCRIPT_DIR/supplemental_upids.txt"
-  if [[ -f "$SUPPL_FILE" ]]; then
-    grep -v '^\s*#' "$SUPPL_FILE" | grep -v '^\s*$' | awk '{print $1}' > ids.txt
-    log "Loaded $(wc -l < ids.txt) UPID(s) from supplemental_upids.txt"
-  else
-    log "WARNING: supplemental_upids.txt not found; ids.txt will be empty"
-    > ids.txt
-  fi
+  log "SMOKE TEST MODE: skipping RPG/mapping downloads; using SMOKE_TEST_UPIDS from config.sh"
+  printf '%s\n' "${SMOKE_TEST_UPIDS[@]}" > ids.txt
   cp ids.txt unmapped_proteomes.txt
   > mapped.db
   > assembly_to_upid.txt
@@ -147,8 +140,8 @@ cat non_eukaryotes.txt whitelisted_eukaryotes.txt > filtered_proteomes.txt
 # Extract IDs from filtered proteomes
 grep '^>' filtered_proteomes.txt | awk '{ sub(/^>/, ""); print $1 }' > ids.txt
 
-# Check before supplemental UPIDs are appended, so they can't mask an empty
-# PIR selection.
+# ids.txt holds only PIR-selected proteomes. Hand-picked records for the
+# annotated artifact are added separately, as the reference panel (step 5b).
 pir_count=$(wc -l < ids.txt)
 if (( pir_count == 0 )); then
   log "ERROR: no proteome IDs were selected from the PIR lists."
@@ -157,20 +150,7 @@ if (( pir_count == 0 )); then
 fi
 log "Selected $pir_count proteome ID(s) from PIR"
 
-# Append supplemental UPIDs not covered by PIR reference lists
-# Skipped for the base artifact (NO_SUPPLEMENTAL=true).
-SUPPL_FILE="$SCRIPT_DIR/supplemental_upids.txt"
-if [[ "${NO_SUPPLEMENTAL:-false}" == "true" ]]; then
-  log "Skipping supplemental UPIDs (NO_SUPPLEMENTAL=true — base artifact)"
-elif [[ -f "$SUPPL_FILE" ]]; then
-  suppl=$(grep -v '^\s*#' "$SUPPL_FILE" | grep -v '^\s*$' | awk '{print $1}')
-  if [[ -n "$suppl" ]]; then
-    echo "$suppl" >> ids.txt
-    log "Appended $(echo "$suppl" | wc -l) supplemental UPID(s) from supplemental_upids.txt"
-  fi
-fi
-
-id_count=$(wc -l < ids.txt)
+id_count=$pir_count
 
 log "Creating mapped.db..."
 # Create mapped.db, recording unmapped proteomes and assembly→upid reverse mapping.

@@ -12,6 +12,9 @@
 # the fallback FNAs for these UPIDs, and nothing else in fallback_genomes/.
 #
 # Queries UniProt for nucleotide accessions and downloads via Entrez efetch.
+# Only UniProt's own accessions are used: a proteome with none is logged as
+# no_accessions and left out. Hand-picked records belong in the annotated
+# artifact's reference panel (step 5b), never in the fallback.
 # All outcomes are logged to logs/fallback_retrieval.jsonl.
 
 source "$(dirname "$0")/config.sh"
@@ -20,7 +23,6 @@ logstepstart "Starting Step 5: Nucleotide fallback retrieval"
 
 SCRIPT_DIR="$(cd "$(dirname "$(dirname "$0")")" && pwd)/scripts"
 FALLBACK_PY="$SCRIPT_DIR/fetch_nucleotide_fallback.py"
-SUPPL_FILE="$(cd "$(dirname "$0")" && pwd)/supplemental_upids.txt"
 FALLBACK_DIR="$OUTDIR/fallback_genomes"
 LOG_FILE="$LOGDIR/fallback_retrieval.jsonl"
 QUEUE="$OUTDIR/fallback_queue.txt"
@@ -65,11 +67,6 @@ fi
 
 ARGS=("--outdir" "$FALLBACK_DIR" "--log" "$LOG_FILE" "--upids" "$QUEUE"
       "--max-upids" "$FALLBACK_MAX_UPIDS")
-if [[ "${NO_SUPPLEMENTAL:-false}" == "true" ]]; then
-  log "Skipping supplemental accessions (NO_SUPPLEMENTAL=true — base artifact)"
-elif [[ -f "$SUPPL_FILE" ]]; then
-  ARGS+=("--supplemental" "$SUPPL_FILE")
-fi
 
 log "Running nucleotide fallback script..."
 if ! python3 "$FALLBACK_PY" "${ARGS[@]}"; then
