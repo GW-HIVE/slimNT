@@ -54,6 +54,9 @@ logstepend() {
 # Downloads the GENOME_FASTA package for ACCESSION into ./ACCESSION.zip, with up
 # to 3 attempts and exponential backoff. Writes to a .part file and renames only
 # on success, so an interrupted download never leaves a truncated .zip behind.
+# The archive must also pass `unzip -t`: NCBI can send HTTP 200, stream the
+# README, then drop the connection, and curl -f accepts that (the v3.1 run of
+# Sep 30 kept 25 such ~1 KB "ZIPs", which step 2's skip then kept forever).
 # Returns 0 on success, 1 if every attempt failed.
 download_genome_zip() {
   local acc="$1"
@@ -63,7 +66,8 @@ download_genome_zip() {
   for attempt in 1 2 3; do
     log "Download attempt $attempt for $acc"
     rm -f "$part"
-    if curl -sS -f -o "$part" -H "Accept: application/zip" "$url" && [[ -s "$part" ]]; then
+    if curl -sS -f -o "$part" -H "Accept: application/zip" "$url" && [[ -s "$part" ]] \
+        && unzip -tq "$part" >/dev/null 2>&1; then
       mv -f "$part" "${acc}.zip"
       log "Successfully downloaded ${acc}.zip"
       return 0

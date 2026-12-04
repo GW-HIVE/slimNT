@@ -7,8 +7,9 @@ logstepstart "Starting Step 3: Getting Alternate IDs"
 cd "$OUTDIR/genomes" || exit 1
 
 # Assemblies that need an alternate accession: FNAs that came out empty in
-# step 2, plus assemblies whose download failed outright.
-cat empty_list.txt "$LOGDIR/2_failed_downloads.txt" 2>/dev/null \
+# step 2, assemblies whose download failed outright, and assemblies whose ZIP
+# would not extract (e.g. a valid archive with no *.fna in it).
+cat empty_list.txt "$LOGDIR/2_failed_downloads.txt" "$LOGDIR/2_extraction_failed.txt" 2>/dev/null \
   | tr -d '\r ' | awk NF | sort -u > need_alt.txt
 
 : > alt_map.txt
